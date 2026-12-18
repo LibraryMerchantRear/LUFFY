@@ -1,0 +1,40 @@
+name: Temporary README TODO fix
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  fix-readme:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout dev
+        uses: actions/checkout@v4
+        with:
+          ref: dev
+          fetch-depth: 0
+
+      - name: Remove accidental TODO bullet
+        run: |
+          python3 - <<'PY'
+          from pathlib import Path
+          target = "luffy/verl/verl/workers/critic/megatron_critic.py:233"
+          path = Path("README.md")
+          lines = path.read_text(encoding="utf-8").splitlines(keepends=True)
+          matches = [i for i, line in enumerate(lines) if target in line]
+          if len(matches) != 1:
+              raise SystemExit(f"expected exactly one matching line, found {len(matches)}")
+          del lines[matches[0]]
+          path.write_text("".join(lines), encoding="utf-8")
+          PY
+
+      - name: Commit and push fix
+        run: |
+          git config user.name "LibraryMerchantRear"
+          git config user.email "lenniekeetan@gmail.com"
+          git add README.md
+          git rm .github/workflows/temp-readme-fix.yml
+          git commit -m "docs: remove accidental TODO bullet"
+          git push origin HEAD:dev
