@@ -1,13 +1,15 @@
 name: Temporary README TODO fix
 
 on:
-  workflow_dispatch:
+  push:
+    branches: [dev]
 
 permissions:
   contents: write
 
 jobs:
   fix-readme:
+    if: github.event.head_commit.message != 'docs: revert unrelated README TODO change'
     runs-on: ubuntu-latest
     steps:
       - name: Checkout dev
@@ -57,5 +59,9 @@ jobs:
           git config user.name "LibraryMerchantRear"
           git config user.email "lenniekeetan@gmail.com"
           git add README.md
-          git commit -m "docs: revert unrelated README TODO change"
-          git push origin HEAD:dev
+          if git diff --cached --quiet; then
+            echo "README already clean"
+          else
+            git commit -m "docs: revert unrelated README TODO change"
+            git push origin HEAD:dev
+          fi
