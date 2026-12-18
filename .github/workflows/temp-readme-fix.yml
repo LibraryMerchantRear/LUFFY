@@ -16,18 +16,40 @@ jobs:
           ref: dev
           fetch-depth: 0
 
-      - name: Remove accidental TODO bullet
+      - name: Revert unrelated sharding TODO edit
         run: |
           python3 - <<'PY'
           from pathlib import Path
-          target = "luffy/verl/verl/workers/critic/megatron_critic.py:233"
+
           path = Path("README.md")
           lines = path.read_text(encoding="utf-8").splitlines(keepends=True)
-          matches = [i for i, line in enumerate(lines) if target in line]
-          if len(matches) != 1:
-              raise SystemExit(f"expected exactly one matching line, found {len(matches)}")
-          del lines[matches[0]]
+
+          start = None
+          for i, line in enumerate(lines):
+              if "**luffy/verl/verl/workers/sharding_manager/fsdp_vllm.py:122**" in line and "Current impl" in line:
+                  start = i + 1
+                  break
+
+          end = None
+          if start is not None:
+              for j in range(start, len(lines)):
+                  if "**luffy/verl/verl/workers/sharding_manager/megatron_vllm.py:76**" in lines[j]:
+                      end = j
+                      break
+
+          assert start is not None, "could not find fsdp_vllm.py:122 anchor"
+          assert end is not None, "could not find megatron_vllm.py:76 anchor"
+          assert end > start, "invalid replacement range"
+
+          block = "".join(lines[start:end])
+          assert block.count("megatron_vllm.py:130") == 2, block
+          assert block.count("megatron_vllm.py:122") == 1, block
+          assert "fsdp_vllm.py:130" not in block, block
+
+          replacement = "- [ ] **luffy/verl/verl/workers/sharding_manager/fsdp_vllm.py:130** - shall we build a micro_dp group for vllm when integrating with vLLM?\n"
+          lines[start:end] = [replacement]
           path.write_text("".join(lines), encoding="utf-8")
+          print(f"Replaced README lines {start + 1}-{end} with baseline fsdp_vllm.py:130 entry")
           PY
 
       - name: Commit and push fix
@@ -35,6 +57,5 @@ jobs:
           git config user.name "LibraryMerchantRear"
           git config user.email "lenniekeetan@gmail.com"
           git add README.md
-          git rm .github/workflows/temp-readme-fix.yml
-          git commit -m "docs: remove accidental TODO bullet"
+          git commit -m "docs: revert unrelated README TODO change"
           git push origin HEAD:dev
