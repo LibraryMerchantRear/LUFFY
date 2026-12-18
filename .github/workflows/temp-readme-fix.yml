@@ -9,7 +9,7 @@ permissions:
 
 jobs:
   fix-readme:
-    if: github.event.head_commit.message != 'docs: revert unrelated README TODO change'
+    if: "${{ github.event.head_commit.message != 'docs: revert unrelated README TODO change' }}"
     runs-on: ubuntu-latest
     steps:
       - name: Checkout dev
